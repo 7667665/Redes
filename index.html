@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Práctica N°9 — Switching | EPN-EFCT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f1c;
+    --panel:#111827;
+    --elev:#161f33;
+    --line:#28324a;
+    --line-soft:#1d2740;
+    --text:#e8edf6;
+    --muted:#93a1ba;
+    --muted-dim:#64718c;
+    /* accents encode meaning */
+    --prompt:#34d399;   /* prompt / éxito */
+    --cmd:#f5d061;      /* lo que TÚ escribes */
+    --cyan:#48b9f5;     /* interfaces / IPs / enlaces */
+    --epn:#1d3a6e;      /* azul institucional */
+    --epn-light:#2f5aa8;
+    --gold:#d8b66a;
+    --radius:14px;
+    --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 500px at 85% -5%, rgba(47,90,168,.20), transparent 60%),
+      radial-gradient(700px 400px at -5% 110%, rgba(52,211,153,.08), transparent 55%);
+    background-attachment:fixed;
+  }
+  a{color:inherit;}
+  ::selection{background:rgba(72,185,245,.3);}
+
+  /* ---------- layout ---------- */
+  .shell{display:grid;grid-template-columns:268px 1fr;min-height:100vh;}
+  .side{
+    border-right:1px solid var(--line-soft);
+    background:linear-gradient(180deg,#0c1322,#0a0f1c);
+    padding:22px 16px 40px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:6px;}
+  .brand .mark{
+    width:38px;height:38px;border-radius:9px;flex:none;
+    background:linear-gradient(145deg,var(--epn-light),var(--epn));
+    display:grid;place-items:center;font-family:var(--mono);font-weight:700;
+    color:#fff;font-size:14px;letter-spacing:.5px;
+    box-shadow:0 4px 16px rgba(29,58,110,.5);
+  }
+  .brand .who b{display:block;font-family:'Space Grotesk';font-size:14px;letter-spacing:.3px;}
+  .brand .who span{font-size:11px;color:var(--muted-dim);letter-spacing:.4px;}
+  .side-sub{font-size:11px;color:var(--muted-dim);margin:14px 0 22px;padding-left:2px;
+    border-left:2px solid var(--epn-light);padding-left:9px;line-height:1.5;}
+  .nav-group{margin-bottom:18px;}
+  .nav-group h4{
+    font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted-dim);
+    margin:0 0 8px 8px;font-weight:600;}
+  .nav-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    font-family:'Inter';font-size:13.5px;padding:8px 10px;border-radius:9px;
+    transition:.15s;margin-bottom:2px;
+  }
+  .nav-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none;transition:.15s;}
+  .nav-btn:hover{background:var(--line-soft);color:var(--text);}
+  .nav-btn.active{background:rgba(47,90,168,.18);color:#fff;font-weight:500;}
+  .nav-btn.active .dot{background:var(--cyan);box-shadow:0 0 9px var(--cyan);}
+  .nav-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+
+  /* ---------- main ---------- */
+  .main{padding:34px 42px 80px;max-width:1020px;}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:2.5px;color:var(--cyan);
+    text-transform:uppercase;margin-bottom:10px;}
+  h1{font-family:'Space Grotesk';font-size:30px;font-weight:600;margin:0 0 6px;letter-spacing:-.4px;}
+  .lede{color:var(--muted);font-size:14.5px;max-width:680px;line-height:1.6;margin:0 0 30px;}
+
+  .panel{display:none;animation:fade .35s ease;}
+  .panel.show{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+  .dev-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px;}
+  .dev-title{font-family:'Space Grotesk';font-size:23px;font-weight:600;display:flex;align-items:center;gap:12px;}
+  .dev-title .badge{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:6px;
+    background:var(--epn);color:#cfe0ff;letter-spacing:.5px;font-weight:500;}
+  .dev-sub{color:var(--muted);font-size:13px;margin-top:4px;}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
+  .chip{font-family:var(--mono);font-size:11.5px;background:var(--elev);border:1px solid var(--line-soft);
+    padding:5px 10px;border-radius:7px;color:var(--muted);}
+  .chip b{color:var(--cyan);font-weight:500;}
+  .chip.acc b{color:var(--prompt);}
+
+  /* ---------- console ---------- */
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 0;}
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;font-family:'Inter';font-size:13px;font-weight:500;
+    background:var(--elev);color:var(--text);border:1px solid var(--line);border-radius:9px;
+    padding:8px 13px;cursor:pointer;transition:.15s;
+  }
+  .btn:hover{border-color:var(--cyan);color:#fff;}
+  .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+  .btn.primary{background:linear-gradient(135deg,var(--epn-light),var(--epn));border-color:transparent;color:#fff;}
+  .btn.primary:hover{filter:brightness(1.12);}
+  .btn svg{width:14px;height:14px;}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-left:auto;}
+  .seg button{background:var(--panel);border:none;color:var(--muted);font-family:'Inter';font-size:12px;
+    padding:8px 12px;cursor:pointer;transition:.15s;}
+  .seg button.on{background:var(--cyan);color:#06121f;font-weight:600;}
+  .seg button:not(:last-child){border-right:1px solid var(--line);}
+
+  .term-wrap{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    box-shadow:0 24px 60px -28px rgba(0,0,0,.8);}
+  .term-bar{display:flex;align-items:center;gap:8px;padding:11px 15px;background:#0d1525;border-bottom:1px solid var(--line);}
+  .term-bar .lights{display:flex;gap:6px;}
+  .term-bar .lights i{width:11px;height:11px;border-radius:50%;display:block;}
+  .l1{background:#e05a5a;}.l2{background:#e0b04a;}.l3{background:#4ac06a;}
+  .term-bar .tt{font-family:var(--mono);font-size:12px;color:var(--muted-dim);margin-left:6px;}
+  .term-bar .live{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted-dim);display:flex;align-items:center;gap:6px;}
+  .term-bar .live .pulse{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+  .term-bar .live.on .pulse{background:var(--prompt);box-shadow:0 0 9px var(--prompt);animation:blink 1s infinite;}
+  @keyframes blink{50%{opacity:.3;}}
+  .term{
+    background:#070b14;font-family:var(--mono);font-size:13.5px;line-height:1.85;
+    padding:18px 20px;min-height:300px;max-height:440px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;
+  }
+  .term .pr{color:var(--prompt);}
+  .term .cm{color:var(--cmd);}
+  .term .out{color:var(--muted);}
+  .term .ln{display:block;}
+  .caret{display:inline-block;width:8px;height:16px;background:var(--cyan);vertical-align:-3px;
+    margin-left:1px;animation:caret 1s steps(1) infinite;}
+  @keyframes caret{50%{opacity:0;}}
+
+  /* annotation */
+  .annot{margin-top:14px;border:1px solid var(--line-soft);border-left:3px solid var(--cyan);
+    border-radius:10px;background:linear-gradient(180deg,var(--elev),#10182a);padding:15px 18px;min-height:78px;}
+  .annot .a-cmd{font-family:var(--mono);font-size:13px;color:var(--cmd);margin-bottom:6px;}
+  .annot .a-note{font-size:13.5px;color:var(--text);line-height:1.55;}
+  .annot.idle .a-cmd{color:var(--muted-dim);}
+  .annot.idle .a-note{color:var(--muted);}
+
+  /* ---------- tables / static ---------- */
+  .sec-head{font-family:'Space Grotesk';font-size:15px;font-weight:600;color:#fff;
+    background:var(--epn);padding:9px 15px;border-radius:8px;margin:30px 0 14px;letter-spacing:.2px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th{background:#0e1626;color:var(--cyan);text-align:left;padding:10px 13px;font-weight:600;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;border-bottom:1px solid var(--line);}
+  td{padding:9px 13px;border-bottom:1px solid var(--line-soft);color:var(--muted);}
+  tr:last-child td{border-bottom:none;}
+  td.k{font-family:var(--mono);color:var(--text);}
+  td.ip{font-family:var(--mono);color:var(--cyan);}
+  tr:hover td{background:rgba(47,90,168,.07);}
+
+  .card{background:var(--elev);border:1px solid var(--line-soft);border-radius:12px;padding:20px 22px;margin-bottom:14px;}
+  .card h3{font-family:'Space Grotesk';margin:0 0 10px;font-size:16px;}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0;}
+  .steps li{counter-increment:s;position:relative;padding:7px 0 7px 38px;color:var(--muted);font-size:13.5px;line-height:1.55;border-bottom:1px solid var(--line-soft);}
+  .steps li:last-child{border-bottom:none;}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:7px;
+    background:var(--epn);color:#cfe0ff;font-family:var(--mono);font-size:12px;display:grid;place-items:center;font-weight:600;}
+  .steps li b{color:var(--text);}
+  .steps code,.inline-code{font-family:var(--mono);font-size:12.5px;background:#0c1322;border:1px solid var(--line-soft);
+    padding:1px 6px;border-radius:5px;color:var(--cmd);}
+
+  .topo{background:#0a1120;border:1px solid var(--line-soft);border-radius:12px;padding:18px 20px;margin-bottom:16px;
+    font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.9;overflow-x:auto;}
+  .topo .n{color:var(--cyan);}
+  .topo .r{color:var(--gold);}
+  .topo .s{color:var(--prompt);}
+
+  details{border:1px solid var(--line-soft);border-radius:10px;margin-bottom:10px;overflow:hidden;background:var(--elev);}
+  details summary{cursor:pointer;padding:14px 16px;font-weight:500;font-size:13.5px;list-style:none;display:flex;gap:10px;align-items:flex-start;}
+  details summary::-webkit-details-marker{display:none;}
+  details summary .q{color:var(--cyan);font-family:var(--mono);font-size:12px;flex:none;margin-top:2px;}
+  details[open] summary{border-bottom:1px solid var(--line-soft);background:#0e1626;}
+  details .ans{padding:14px 16px;color:var(--muted);font-size:13.5px;line-height:1.65;}
+  details .ans code{font-family:var(--mono);font-size:12.5px;color:var(--cmd);background:#0c1322;padding:1px 5px;border-radius:4px;}
+
+  .note-box{border:1px solid var(--gold);border-left:3px solid var(--gold);background:rgba(216,182,106,.07);
+    border-radius:10px;padding:13px 16px;font-size:13px;color:var(--text);margin-top:16px;line-height:1.55;}
+  .note-box b{color:var(--gold);}
+
+  .intro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 6px;}
+  .intro-card{margin:0;}
+  .intro-card .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:9px;font-weight:600;}
+  .intro-card p{font-size:13px;color:var(--muted);line-height:1.6;margin:0;}
+  .intro-card p b{color:var(--text);font-weight:600;}
+  .example{border-left:3px solid var(--cyan);margin-top:16px;}
+  .example .ex-eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--cyan);margin-bottom:4px;}
+  .example h3{margin:0 0 10px;}
+  .example p{font-size:13.5px;color:var(--muted);line-height:1.65;margin:0 0 10px;}
+  .example p:last-child{margin-bottom:0;}
+  .example p b{color:var(--text);}
+  @media(max-width:880px){ .intro-grid{grid-template-columns:1fr;} }
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--prompt);color:#06121f;font-weight:600;font-size:13px;padding:11px 20px;border-radius:10px;
+    opacity:0;pointer-events:none;transition:.3s;font-family:'Inter';z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* mobile */
+  .topbar{display:none;}
+  @media(max-width:880px){
+    .shell{grid-template-columns:1fr;}
+    .side{display:none;}
+    .topbar{display:block;position:sticky;top:0;z-index:30;background:#0b1120;border-bottom:1px solid var(--line-soft);padding:10px 14px;}
+    .topbar .scroller{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+    .topbar .nav-btn{flex:none;background:var(--elev);border:1px solid var(--line-soft);padding:7px 12px;border-radius:8px;font-size:12.5px;}
+    .topbar .nav-btn .dot{display:none;}
+    .topbar .nav-btn.active{background:var(--epn);color:#fff;border-color:var(--epn-light);}
+    .main{padding:22px 18px 70px;}
+    h1{font-size:24px;}
+    .controls .seg{margin-left:0;width:100%;}
+    .term{font-size:12.5px;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .caret{animation:none;}.panel{animation:none;}.term-bar .live.on .pulse{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">EFCT</div>
+      <div class="who"><b>Redes de Computadoras</b><span>EPN · TSRT · TRTD323L</span></div>
+    </div>
+    <div class="side-sub">Práctica N°9 — Switching<br>Consola guiada paso a paso</div>
+    <nav id="nav"></nav>
+  </aside>
+
+  <!-- MOBILE TOPBAR -->
+  <div class="topbar"><div class="scroller" id="navMobile"></div></div>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="eyebrow">Laboratorio · Cisco Packet Tracer</div>
+    <h1>Práctica N°9 — Switching</h1>
+    <p class="lede">Configuración y gestión básica de switches Cisco, troncales con DTP <span class="inline-code">dynamic desirable</span>, acceso remoto por SSH y ruteo entre dos LAN. Elige un dispositivo y pulsa <b>Reproducir</b>: la consola escribe la configuración tecla por tecla y explica cada comando.</p>
+
+    <!-- panels injected by JS -->
+    <div id="panels"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast">Copiado al portapapeles</div>
+
+<script>
+/* =========================================================
+   DATOS
+========================================================= */
+const DOMAIN = "efct.epn.edu.ec";
+
+// constructor de notas reutilizables
+const N = {
+  enable:"Entra al modo EXEC privilegiado (#); desde aquí se ven y aplican configuraciones.",
+  conf:"Entra al modo de configuración global para modificar el equipo.",
+  host:h=>`Asigna el nombre "${h}"; identifica al switch y aparece en el prompt.`,
+  secret:"Protege el acceso al modo privilegiado con una contraseña cifrada.",
+  domain:`Define el dominio (${DOMAIN}); es requisito previo para generar las llaves RSA de SSH.`,
+  user:"Crea un usuario local que SSH usará para autenticar el inicio de sesión.",
+  rsa:"Genera las llaves RSA de 1024 bits que cifran la comunicación SSH.",
+  sshv2:"Fuerza SSH versión 2, más seguro que la versión 1.",
+  vty:"Entra a configurar las 16 líneas virtuales (vty) de acceso remoto.",
+  loginlocal:"Exige autenticarse con el usuario local creado anteriormente.",
+  transport:"Permite solo SSH y bloquea Telnet (que viaja sin cifrar).",
+  vlan1:"Entra a la interfaz de gestión (VLAN 1) para darle una IP al switch.",
+  ipaddr:ip=>`Asigna ${ip} como IP de administración del switch.`,
+  noshut:"Activa la interfaz (la deja operativa).",
+  gw:g=>`Define ${g} como puerta de enlace, necesaria para administrar el switch desde otra red.`,
+  access:dst=>`Configura ${dst} en modo acceso (un solo VLAN, para equipos finales).`,
+  trunk:dst=>`Negocia activamente un enlace troncal por DTP con ${dst}.`,
+  banner:"Muestra un aviso de acceso restringido al conectarse al equipo.",
+  end:"Sale directamente al modo privilegiado.",
+  exit:"Sale un nivel del modo de configuración.",
+  save:"Guarda la configuración en la NVRAM para que persista tras reiniciar."
+};
+
+// genera los pasos base (SSH + gestión) comunes a todo switch
+function baseSwitch(host, ip, gw){
+  return [
+    ["enable", N.enable],
+    ["configure terminal", N.conf],
+    ["hostname "+host, N.host(host)],
+    ["enable secret class123", N.secret],
+    ["ip domain-name "+DOMAIN, N.domain],
+    ["username admin secret cisco123", N.user],
+    ["crypto key generate rsa general-keys modulus 1024", N.rsa],
+    ["ip ssh version 2", N.sshv2],
+    ["line vty 0 15", N.vty],
+    ["login local", N.loginlocal],
+    ["transport input ssh", N.transport],
+    ["exit", N.exit],
+    ["interface vlan 1", N.vlan1],
+    ["ip address "+ip+" 255.255.255.0", N.ipaddr(ip)],
+    ["no shutdown", N.noshut],
+    ["exit", N.exit],
+    ["ip default-gateway "+gw, N.gw(gw)],
+  ];
+}
+function closeSwitch(){
+  return [
+    ["banner motd #Acceso restringido EPN-EFCT#", N.banner],
+    ["end", N.end],
+    ["copy running-config startup-config", N.save],
+  ];
+}
+
+// arma el array final con prompts calculados según el modo
+function compile(steps){
+  let host="Switch", mode="user";
+  return steps.map(([cmd,note])=>{
+    let pr;
+    if(mode==="user") pr=host+">";
+    else if(mode==="priv") pr=host+"#";
+    else if(mode==="config") pr=host+"(config)#";
+    else if(mode==="if") pr=host+"(config-if)#";
+    else if(mode==="ifr") pr=host+"(config-if-range)#";
+    else if(mode==="line") pr=host+"(config-line)#";
+    const row={prompt:pr,cmd,note};
+    const c=cmd.trim();
+    if(c==="enable") mode="priv";
+    else if(c==="configure terminal") mode="config";
+    else if(c.startsWith("hostname ")) host=c.split(" ")[1];
+    else if(c.startsWith("interface range")) mode="ifr";
+    else if(c.startsWith("interface ")) mode="if";
+    else if(c.startsWith("line ")) mode="line";
+    else if(c==="exit"){ if(mode==="if"||mode==="ifr"||mode==="line") mode="config"; else if(mode==="config") mode="priv"; }
+    else if(c==="end") mode="priv";
+    return row;
+  });
+}
+
+// ---- definición de cada switch (puertos propios) ----
+const SW = {
+  Switch0:{ ip:"192.168.1.240", gw:"192.168.1.1",
+    chips:[["Fa0/1","PC0"],["Fa0/2","PC1"],["Fa0/3","Switch3",1]],
+    ports:[
+      ["interface range fastEthernet 0/1-2", "Selecciona los puertos hacia PC0 y PC1."],
+      ["switchport mode access", N.access("estos puertos (PC0 y PC1)")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/3", "Puerto de enlace hacia el switch de distribución Switch3."],
+      ["switchport mode dynamic desirable", N.trunk("Switch3")],
+      ["exit", N.exit],
+    ]},
+  Switch1:{ ip:"192.168.1.241", gw:"192.168.1.1",
+    chips:[["Fa0/1","PC2"],["Fa0/2","Switch3",1]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto hacia PC2."],
+      ["switchport mode access", N.access("el puerto de PC2")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto de enlace hacia Switch3."],
+      ["switchport mode dynamic desirable", N.trunk("Switch3")],
+      ["exit", N.exit],
+    ]},
+  Switch2:{ ip:"192.168.1.242", gw:"192.168.1.1",
+    chips:[["Fa0/1","PC3"],["Fa0/2","Switch3",1]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto hacia PC3."],
+      ["switchport mode access", N.access("el puerto de PC3")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto de enlace hacia Switch3."],
+      ["switchport mode dynamic desirable", N.trunk("Switch3")],
+      ["exit", N.exit],
+    ]},
+  Switch3:{ ip:"192.168.1.243", gw:"192.168.1.1", role:"Distribución · LAN izquierda",
+    chips:[["Fa0/1","Switch0",1],["Fa0/2","Switch1",1],["Fa0/3","Switch2",1],["Fa0/4","Router0"]],
+    ports:[
+      ["interface range fastEthernet 0/1-3", "Selecciona los tres enlaces hacia Switch0, Switch1 y Switch2."],
+      ["switchport mode dynamic desirable", N.trunk("Switch0, Switch1 y Switch2")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/4", "Puerto hacia el Router0 (gateway de la LAN izquierda)."],
+      ["switchport mode access", "El router no negocia DTP, por eso este puerto va en modo acceso."],
+      ["exit", N.exit],
+    ]},
+  Switch4:{ ip:"192.168.2.240", gw:"192.168.2.1", role:"Distribución · LAN derecha",
+    chips:[["Fa0/1","Router0"],["Fa0/2","Switch5",1],["Fa0/3","Switch6",1],["Fa0/4","Switch7",1],["Fa0/5","Switch8",1]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto hacia el Router0 (gateway de la LAN derecha)."],
+      ["switchport mode access", "El router no negocia DTP, por eso este puerto va en modo acceso."],
+      ["exit", N.exit],
+      ["interface range fastEthernet 0/2-5", "Selecciona los cuatro enlaces hacia Switch5 a Switch8."],
+      ["switchport mode dynamic desirable", N.trunk("Switch5, Switch6, Switch7 y Switch8")],
+      ["exit", N.exit],
+    ]},
+  Switch5:{ ip:"192.168.2.241", gw:"192.168.2.1",
+    chips:[["Fa0/1","Switch4",1],["Fa0/2","PC4"]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto de enlace hacia Switch4."],
+      ["switchport mode dynamic desirable", N.trunk("Switch4")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto hacia PC4."],
+      ["switchport mode access", N.access("el puerto de PC4")],
+      ["exit", N.exit],
+    ]},
+  Switch6:{ ip:"192.168.2.242", gw:"192.168.2.1",
+    chips:[["Fa0/1","Switch4",1],["Fa0/2","PC5"]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto de enlace hacia Switch4."],
+      ["switchport mode dynamic desirable", N.trunk("Switch4")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto hacia PC5."],
+      ["switchport mode access", N.access("el puerto de PC5")],
+      ["exit", N.exit],
+    ]},
+  Switch7:{ ip:"192.168.2.243", gw:"192.168.2.1",
+    chips:[["Fa0/1","Switch4",1],["Fa0/2","PC6"]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto de enlace hacia Switch4."],
+      ["switchport mode dynamic desirable", N.trunk("Switch4")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto hacia PC6."],
+      ["switchport mode access", N.access("el puerto de PC6")],
+      ["exit", N.exit],
+    ]},
+  Switch8:{ ip:"192.168.2.244", gw:"192.168.2.1",
+    chips:[["Fa0/1","Switch4",1],["Fa0/2","PC7"]],
+    ports:[
+      ["interface fastEthernet 0/1", "Puerto de enlace hacia Switch4."],
+      ["switchport mode dynamic desirable", N.trunk("Switch4")],
+      ["exit", N.exit],
+      ["interface fastEthernet 0/2", "Puerto hacia PC7."],
+      ["switchport mode access", N.access("el puerto de PC7")],
+      ["exit", N.exit],
+    ]},
+};
+
+// router
+const ROUTER_LINES = compile([
+  ["enable", N.enable],
+  ["configure terminal", N.conf],
+  ["hostname Router0", N.host("Router0")],
+  ["interface gigabitEthernet 0/0/0", "Interfaz hacia Switch3; será el gateway de la LAN izquierda."],
+  ["ip address 192.168.1.1 255.255.255.0", "Asigna 192.168.1.1, puerta de enlace de la red 192.168.1.0/24."],
+  ["no shutdown", N.noshut],
+  ["exit", N.exit],
+  ["interface gigabitEthernet 0/0/1", "Interfaz hacia Switch4; será el gateway de la LAN derecha."],
+  ["ip address 192.168.2.1 255.255.255.0", "Asigna 192.168.2.1, puerta de enlace de la red 192.168.2.0/24."],
+  ["no shutdown", N.noshut],
+  ["exit", N.exit],
+  ["end", N.end],
+  ["copy running-config startup-config", N.save],
+]);
+
+// verificación
+const VERIFY_LINES = [
+  {prompt:"Switch#", cmd:"show ip interface brief", note:"Lista las interfaces con su IP y estado (up/down)."},
+  {prompt:"Switch#", cmd:"show interfaces trunk", note:"Muestra los enlaces troncales formados por DTP y su VLAN nativa."},
+  {prompt:"Switch#", cmd:"show interfaces switchport", note:"Indica el modo de cada puerto: access, dynamic o trunk."},
+  {prompt:"Switch#", cmd:"show mac address-table", note:"Muestra las MAC aprendidas y el puerto por el que se alcanzan."},
+  {prompt:"Switch#", cmd:"show vlan brief", note:"Lista las VLAN y los puertos asignados a cada una."},
+  {prompt:"Switch#", cmd:"show ip ssh", note:"Confirma que SSH está activo y operando en versión 2."},
+  {prompt:"C:\\>", cmd:"ping 192.168.2.10", note:"Desde una PC del lado izquierdo: comprueba el ruteo hacia la LAN derecha (PC4)."},
+  {prompt:"PC>", cmd:"ssh -l admin 192.168.1.243", note:"Abre una sesión SSH al switch de distribución usando el usuario admin."},
+];
+
+// construye lines de un switch completo
+function switchLines(name){
+  const d=SW[name];
+  return compile([...baseSwitch(name,d.ip,d.gw), ...d.ports, ...closeSwitch()]);
+}
+
+/* =========================================================
+   ESTRUCTURA DE NAVEGACIÓN
+========================================================= */
+const GROUPS = [
+  {h:"General", items:[
+    {id:"inicio", label:"Inicio y direccionamiento"},
+    {id:"pcs", label:"Configurar las PC"},
+    {id:"Router0", label:"Router0 (ISR4331)", term:true},
+  ]},
+  {h:"Lado izquierdo", items:[
+    {id:"Switch3", label:"Switch3 · distribución", term:true},
+    {id:"Switch0", label:"Switch0", term:true},
+    {id:"Switch1", label:"Switch1", term:true},
+    {id:"Switch2", label:"Switch2", term:true},
+  ]},
+  {h:"Lado derecho", items:[
+    {id:"Switch4", label:"Switch4 · distribución", term:true},
+    {id:"Switch5", label:"Switch5", term:true},
+    {id:"Switch6", label:"Switch6", term:true},
+    {id:"Switch7", label:"Switch7", term:true},
+    {id:"Switch8", label:"Switch8", term:true},
+  ]},
+  {h:"Cierre", items:[
+    {id:"verify", label:"Verificación", term:true},
+    {id:"prep", label:"Trabajo preparatorio"},
+  ]},
+];
+
+/* =========================================================
+   CONTENIDO ESTÁTICO
+========================================================= */
+const IP_ROWS = [
+  ["Router0","Gig0/0/0","192.168.1.1","—"],
+  ["Router0","Gig0/0/1","192.168.2.1","—"],
+  ["PC0","Fa0","192.168.1.10","192.168.1.1"],
+  ["PC1","Fa0","192.168.1.11","192.168.1.1"],
+  ["PC2","Fa0","192.168.1.12","192.168.1.1"],
+  ["PC3","Fa0","192.168.1.13","192.168.1.1"],
+  ["PC4","Fa0","192.168.2.10","192.168.2.1"],
+  ["PC5","Fa0","192.168.2.11","192.168.2.1"],
+  ["PC6","Fa0","192.168.2.12","192.168.2.1"],
+  ["PC7","Fa0","192.168.2.13","192.168.2.1"],
+  ["Switch0","VLAN 1","192.168.1.240","192.168.1.1"],
+  ["Switch1","VLAN 1","192.168.1.241","192.168.1.1"],
+  ["Switch2","VLAN 1","192.168.1.242","192.168.1.1"],
+  ["Switch3","VLAN 1","192.168.1.243","192.168.1.1"],
+  ["Switch4","VLAN 1","192.168.2.240","192.168.2.1"],
+  ["Switch5","VLAN 1","192.168.2.241","192.168.2.1"],
+  ["Switch6","VLAN 1","192.168.2.242","192.168.2.1"],
+  ["Switch7","VLAN 1","192.168.2.243","192.168.2.1"],
+  ["Switch8","VLAN 1","192.168.2.244","192.168.2.1"],
+];
+
+const PREP = [
+  ["¿Cómo se configura una interfaz en modo dynamic desirable (DTP)?",
+   "En la interfaz se aplica <code>switchport mode dynamic desirable</code>. El puerto inicia activamente la negociación DTP enviando tramas para formar un enlace troncal; si el otro extremo está en <code>desirable</code>, <code>auto</code> o <code>trunk</code>, el enlace se vuelve troncal automáticamente."],
+  ["¿Cómo se habilita el acceso remoto seguro por SSH?",
+   "Se requiere: un <code>hostname</code>, un <code>ip domain-name</code>, generar las llaves con <code>crypto key generate rsa</code>, crear un <code>username … secret</code>, y en las líneas <code>line vty 0 15</code> aplicar <code>login local</code> y <code>transport input ssh</code>. Con <code>ip ssh version 2</code> se fuerza la versión segura."],
+  ["¿Qué es la tabla de direcciones MAC y cómo se visualiza?",
+   "Es la tabla donde el switch asocia cada dirección MAC con el puerto por el que la aprendió; así reenvía las tramas solo al puerto correcto en lugar de inundar. Se visualiza con <code>show mac address-table</code>."],
+  ["¿Qué comandos verifican el funcionamiento del switch?",
+   "Entre los principales: <code>show ip interface brief</code>, <code>show interfaces trunk</code>, <code>show interfaces switchport</code>, <code>show vlan brief</code>, <code>show mac address-table</code> y <code>show ip ssh</code>."],
+];
+
+/* =========================================================
+   RENDER DE PANELES
+========================================================= */
+const panelsEl=document.getElementById("panels");
+const DEVICE_LABELS={Router0:"Router0",Switch0:"Switch0",Switch1:"Switch1",Switch2:"Switch2",Switch3:"Switch3",Switch4:"Switch4",Switch5:"Switch5",Switch6:"Switch6",Switch7:"Switch7",Switch8:"Switch8",verify:"Verificación"};
+
+function chipHtml(c){
+  const cls = c[2] ? "chip acc" : "chip";
+  const arrow = c[2] ? "⇄" : "→";
+  return `<span class="${cls}"><b>${c[0]}</b> ${arrow} ${c[1]}</span>`;
+}
+
+function terminalPanel(id, title, badge, sub, chips){
+  return `<section class="panel" data-panel="${id}" data-term="1">
+    <div class="dev-head">
+      <div>
+        <div class="dev-title">${title}${badge?`<span class="badge">${badge}</span>`:""}</div>
+        ${sub?`<div class="dev-sub">${sub}</div>`:""}
+        ${chips?`<div class="chips">${chips.map(chipHtml).join("")}</div>`:""}
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" data-act="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Reproducir</span></button>
+      <button class="btn" data-act="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reiniciar</button>
+      <button class="btn" data-act="skip"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM16 5h3v14h-3z"/></svg>Ver completo</button>
+      <button class="btn" data-act="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar código</button>
+      <div class="seg" data-act="speed">
+        <button data-s="55">Lento</button>
+        <button data-s="26" class="on">Normal</button>
+        <button data-s="9">Rápido</button>
+      </div>
+    </div>
+    <div class="term-wrap">
+      <div class="term-bar">
+        <span class="lights"><i class="l1"></i><i class="l2"></i><i class="l3"></i></span>
+        <span class="tt">${DEVICE_LABELS[id]||id} — CLI</span>
+        <span class="live"><span class="pulse"></span><span class="lbl">en espera</span></span>
+      </div>
+      <div class="term" data-term-out></div>
+    </div>
+    <div class="annot idle" data-annot>
+      <div class="a-cmd">¿Qué hace este comando?</div>
+      <div class="a-note">Pulsa <b>Reproducir</b> y la explicación de cada línea aparecerá aquí mientras se escribe.</div>
+    </div>
+  </section>`;
+}
+
+function buildPanels(){
+  let html="";
+
+  // INICIO
+  html+=`<section class="panel show" data-panel="inicio">
+    <div class="sec-head">Introducción</div>
+    <p class="lede" style="margin-top:0">En esta práctica vas a construir y configurar, en Cisco Packet Tracer, una red conmutada con <b>9 switches Cisco 2960</b> y un <b>router ISR4331</b> que une <b>dos redes LAN</b>. Cada lado agrupa switches de acceso conectados a un switch de distribución, y el router enruta el tráfico entre ambas subredes.</p>
+    <div class="intro-grid">
+      <div class="card intro-card" style="border-left:3px solid var(--cyan)">
+        <div class="lab" style="color:var(--cyan)">Qué haremos</div>
+        <p>Configurar la gestión básica de cada switch, habilitar acceso remoto seguro por <b>SSH</b>, formar <b>enlaces troncales con DTP</b> entre switches y enrutar el tráfico entre las dos LAN.</p>
+      </div>
+      <div class="card intro-card" style="border-left:3px solid var(--prompt)">
+        <div class="lab" style="color:var(--prompt)">Por qué</div>
+        <p>El switching es la <b>base de toda red local</b>: el switch decide por qué puerto reenviar cada trama usando la tabla MAC, y los troncales mueven el tráfico de varias áreas por un solo enlace. Gestionarlo de forma segura y verificable evita fallos y accesos indebidos.</p>
+      </div>
+      <div class="card intro-card" style="border-left:3px solid var(--gold)">
+        <div class="lab" style="color:var(--gold)">Para qué</div>
+        <p>Para aprender a <b>desplegar, asegurar, verificar y diagnosticar</b> switches Cisco en una topología realista de dos LAN ruteadas, integrando todos los conceptos en un solo ejercicio.</p>
+      </div>
+    </div>
+    <div class="card example">
+      <div class="ex-eyebrow">Ejemplo de la vida real</div>
+      <h3>Las oficinas de una empresa con dos pisos</h3>
+      <p>Imagina una empresa que ocupa <b>dos pisos</b>. En el piso 1 (la LAN izquierda) hay varios departamentos; cada uno tiene su propio switch de acceso donde se conectan las computadoras, y todos esos switches llegan a un <b>switch de distribución</b> del piso. El piso 2 (la LAN derecha) está organizado igual. Un <b>router</b> en el cuarto de comunicaciones une ambos pisos para que, por ejemplo, un equipo del piso 1 pueda llegar al servidor o la impresora del piso 2.</p>
+      <p>Los <b>enlaces troncales (DTP)</b> son como una sola tubería ancha que transporta el tráfico de todos los departamentos entre el switch de acceso y el de distribución, en vez de tender un cable por cada área. Y el <b>SSH</b> es lo que permite al administrador sentarse en su escritorio y configurar cualquier switch de cualquier piso de forma segura, sin caminar hasta cada armario de cableado. Eso es exactamente lo que harás aquí, a menor escala.</p>
+    </div>
+    <div class="sec-head">Topología y plan de red</div>
+    <div class="topo"><span class="s">PC0 PC1</span>→<span class="n">Switch0</span> ┐
+<span class="s">PC2</span>→<span class="n">Switch1</span> ┤── <span class="n">Switch3</span> ──Fa0/4── <span class="r">Router0 (ISR4331)</span> ──Gig0/0/1── <span class="n">Switch4</span> ──┬─<span class="n">Switch5</span>→<span class="s">PC4</span>
+<span class="s">PC3</span>→<span class="n">Switch2</span> ┘   (distribución izq.)        Gig0/0/0                  (distribución der.)   ├─<span class="n">Switch6</span>→<span class="s">PC5</span>
+                                                                                            ├─<span class="n">Switch7</span>→<span class="s">PC6</span>
+   LAN izquierda 192.168.1.0/24            ruteo entre LAN          LAN derecha 192.168.2.0/24  └─<span class="n">Switch8</span>→<span class="s">PC7</span></div>
+    <p class="lede" style="margin-top:0">Dos subredes, una a cada lado del router. Los enlaces entre switches (líneas punteadas) se forman como troncales mediante DTP <span class="inline-code">dynamic desirable</span>; los puertos hacia PC y hacia el router quedan en modo acceso. El ISR4331 rutea entre ambas LAN con sus dos interfaces.</p>
+    <div class="sec-head">Tabla de direccionamiento IP</div>
+    <table><thead><tr><th>Dispositivo</th><th>Interfaz</th><th>Dirección IP</th><th>Máscara</th><th>Gateway</th></tr></thead><tbody>
+    ${IP_ROWS.map(r=>`<tr><td class="k">${r[0]}</td><td>${r[1]}</td><td class="ip">${r[2]}</td><td>255.255.255.0</td><td class="ip">${r[3]}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="note-box"><b>Nota didáctica:</b> las contraseñas <span class="inline-code">class123</span> y <span class="inline-code">cisco123</span> son únicamente para fines de laboratorio. No deben usarse en entornos reales.</div>
+  </section>`;
+
+  // PCS
+  html+=`<section class="panel" data-panel="pcs">
+    <div class="dev-head"><div class="dev-title">Configurar las PC</div></div>
+    <div class="card">
+      <h3>Asignación en cada PC</h3>
+      <ol class="steps">
+        <li>Haz clic en la PC y abre la pestaña <b>Desktop → IP Configuration</b>.</li>
+        <li>Selecciona <b>Static</b> y carga la <b>IP</b>, <b>máscara</b> (255.255.255.0) y <b>gateway</b> según la tabla.</li>
+        <li>Repite en las 8 PC. Las del lado izquierdo usan gateway <span class="inline-code">192.168.1.1</span>; las del derecho, <span class="inline-code">192.168.2.1</span>.</li>
+      </ol>
+    </div>
+    <table><thead><tr><th>PC</th><th>Dirección IP</th><th>Gateway</th></tr></thead><tbody>
+    ${IP_ROWS.filter(r=>r[0].startsWith("PC")).map(r=>`<tr><td class="k">${r[0]}</td><td class="ip">${r[2]}</td><td class="ip">${r[3]}</td></tr>`).join("")}
+    </tbody></table>
+  </section>`;
+
+  // ROUTER
+  html+=terminalPanel("Router0","Router0","ISR4331","Rutea entre la LAN izquierda y la derecha con dos interfaces físicas.",
+    [["Gig0/0/0","Switch3"],["Gig0/0/1","Switch4"]]);
+
+  // SWITCHES
+  Object.keys(SW).forEach(name=>{
+    const d=SW[name];
+    html+=terminalPanel(name,name,d.role?"Distribución":"Acceso",
+      d.role?d.role:"Switch de acceso 2960 — gestión, SSH y troncales DTP.", d.chips);
+  });
+
+  // VERIFY
+  html+=terminalPanel("verify","Verificación",null,"Comandos para comprobar troncales, MAC, SSH y conectividad de extremo a extremo.",null);
+
+  // PREP
+  html+=`<section class="panel" data-panel="prep">
+    <div class="dev-head"><div class="dev-title">Trabajo preparatorio</div></div>
+    ${PREP.map((p,i)=>`<details ${i===0?"open":""}><summary><span class="q">P${i+1}</span><span>${p[0]}</span></summary><div class="ans">${p[1]}</div></details>`).join("")}
+  </section>`;
+
+  panelsEl.innerHTML=html;
+}
+
+/* =========================================================
+   NAVEGACIÓN
+========================================================= */
+function buildNav(){
+  const nav=document.getElementById("nav");
+  const navM=document.getElementById("navMobile");
+  let h="", hm="";
+  GROUPS.forEach(g=>{
+    h+=`<div class="nav-group"><h4>${g.h}</h4>`;
+    g.items.forEach(it=>{
+      h+=`<button class="nav-btn" data-go="${it.id}"><span class="dot"></span>${it.label}</button>`;
+      hm+=`<button class="nav-btn" data-go="${it.id}">${it.label}</button>`;
+    });
+    h+=`</div>`;
+  });
+  nav.innerHTML=h; navM.innerHTML=hm;
+  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+}
+
+function go(id){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("show",p.dataset.panel===id));
+  document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("active",b.dataset.go===id));
+  window.scrollTo({top:0,behavior:"smooth"});
+  const panel=document.querySelector(`.panel[data-panel="${id}"]`);
+  if(panel && panel.dataset.term){ initTerminal(id, panel); }
+}
+
+/* =========================================================
+   MOTOR DE TERMINAL (escritura por teclas)
+========================================================= */
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function linesFor(id){
+  if(id==="Router0") return ROUTER_LINES;
+  if(id==="verify") return VERIFY_LINES;
+  if(SW[id]) return switchLines(id);
+  return [];
+}
+
+const engines={}; // por panel
+
+function initTerminal(id, panel){
+  if(engines[id] && engines[id].panel===panel){ return; } // ya iniciado
+  const out=panel.querySelector("[data-term-out]");
+  const annot=panel.querySelector("[data-annot]");
+  const live=panel.querySelector(".live");
+  const liveLbl=panel.querySelector(".live .lbl");
+  const playBtn=panel.querySelector('[data-act="play"]');
+  const lines=linesFor(id);
+  const E={id,panel,out,annot,live,liveLbl,playBtn,lines,li:0,ci:0,playing:false,timer:null,speed:26,done:false};
+  engines[id]=E;
+
+  // controles
+  panel.querySelector('[data-act="play"]').onclick=()=>togglePlay(E);
+  panel.querySelector('[data-act="restart"]').onclick=()=>{reset(E);play(E);};
+  panel.querySelector('[data-act="skip"]').onclick=()=>skip(E);
+  panel.querySelector('[data-act="copy"]').onclick=()=>copyCode(E);
+  panel.querySelectorAll('[data-act="speed"] button').forEach(b=>{
+    b.onclick=()=>{ panel.querySelectorAll('[data-act="speed"] button').forEach(x=>x.classList.remove("on"));
+      b.classList.add("on"); E.speed=parseInt(b.dataset.s,10); };
+  });
+
+  reset(E);
+  if(reduceMotion){ skip(E); } else { play(E); }
+}
+
+function render(E){
+  let h="";
+  for(let i=0;i<E.li;i++){
+    h+=`<span class="ln"><span class="pr">${esc(E.lines[i].prompt)}</span> <span class="cm">${esc(E.lines[i].cmd)}</span></span>`;
+  }
+  if(E.li<E.lines.length){
+    const l=E.lines[E.li];
+    h+=`<span class="ln"><span class="pr">${esc(l.prompt)}</span> <span class="cm">${esc(l.cmd.slice(0,E.ci))}</span><span class="caret"></span></span>`;
+  } else {
+    h+=`<span class="ln"><span class="pr">${esc(E.lines[E.lines.length-1].prompt.replace(/[>#].*$/, m=>m[0]))}</span> <span class="caret"></span></span>`;
+  }
+  E.out.innerHTML=h;
+  E.out.scrollTop=E.out.scrollHeight;
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function setAnnot(E,l){
+  E.annot.classList.remove("idle");
+  E.annot.querySelector(".a-cmd").textContent=l.cmd;
+  E.annot.querySelector(".a-note").textContent=l.note;
+}
+function finishAnnot(E){
+  E.annot.querySelector(".a-cmd").textContent="✓ Configuración completa";
+  E.annot.querySelector(".a-note").textContent="Todos los comandos fueron aplicados. Recuerda guardar con copy running-config startup-config.";
+}
+
+function setLive(E,state){
+  E.live.classList.toggle("on",state==="run");
+  E.liveLbl.textContent = state==="run"?"escribiendo":state==="done"?"completado":"en espera";
+}
+function setPlayLabel(E,txt,icon){
+  E.playBtn.querySelector("span").textContent=txt;
+}
+
+function reset(E){
+  clearTimeout(E.timer); E.li=0;E.ci=0;E.playing=false;E.done=false;
+  E.annot.classList.add("idle");
+  E.annot.querySelector(".a-cmd").textContent="¿Qué hace este comando?";
+  E.annot.querySelector(".a-note").innerHTML="Pulsa <b>Reproducir</b> y la explicación de cada línea aparecerá aquí mientras se escribe.";
+  setLive(E,"idle"); setPlayLabel(E,"Reproducir");
+  render(E);
+}
+function togglePlay(E){ E.playing?pause(E):(E.done?(reset(E),play(E)):play(E)); }
+function play(E){
+  if(E.li>=E.lines.length){ return; }
+  E.playing=true; setLive(E,"run"); setPlayLabel(E,"Pausar");
+  tick(E);
+}
+function pause(E){ E.playing=false; clearTimeout(E.timer); setLive(E,"idle"); setPlayLabel(E,"Reanudar"); }
+function tick(E){
+  if(!E.playing) return;
+  if(E.li>=E.lines.length){ E.playing=false;E.done=true;setLive(E,"done");setPlayLabel(E,"Reproducir");finishAnnot(E);render(E);return; }
+  const l=E.lines[E.li];
+  if(E.ci===0) setAnnot(E,l);
+  if(E.ci<l.cmd.length){
+    E.ci++; render(E);
+    const ch=l.cmd[E.ci-1];
+    const d=E.speed + (ch===" "?10:0) + Math.random()*18;
+    E.timer=setTimeout(()=>tick(E), d);
+  } else {
+    E.li++; E.ci=0; render(E);
+    E.timer=setTimeout(()=>tick(E), 260);
+  }
+}
+function skip(E){
+  clearTimeout(E.timer); E.playing=false; E.li=E.lines.length; E.ci=0; E.done=true;
+  render(E); finishAnnot(E); setLive(E,"done"); setPlayLabel(E,"Reproducir");
+}
+function copyCode(E){
+  const code=E.lines.map(l=>l.cmd).join("\n");
+  navigator.clipboard.writeText(code).then(()=>showToast("Código copiado — listo para pegar en Packet Tracer"));
+}
+
+/* toast */
+let toastT;
+function showToast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+buildPanels();
+buildNav();
+go("inicio");
+</script>
+</body>
+</html>
